@@ -12,8 +12,18 @@ namespace Darabonba
       Client();
 
       void hello();
+      
+      std::future<void> helloCallable();
+      
+            using HelloAsyncHandler = std::function<void(std::exception_ptr)>;
+void helloAsync(HelloAsyncHandler handler);
 
       void helloRuntime();
+      
+      std::future<void> helloRuntimeCallable();
+      
+            using HelloRuntimeAsyncHandler = std::function<void(std::exception_ptr)>;
+void helloRuntimeAsync(HelloRuntimeAsyncHandler handler);
   };
 } // namespace Darabonba
 #endif

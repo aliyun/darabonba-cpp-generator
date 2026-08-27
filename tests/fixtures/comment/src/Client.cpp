@@ -4,6 +4,10 @@
 #include <darabonba/policy/Retry.hpp>
 #include <darabonba/Runtime.hpp>
 #include <darabonba/Exception.hpp>
+#include <future>
+#include <memory>
+#include <functional>
+#include <exception>
 using namespace std;
 using json = nlohmann::json;
 using namespace Darabonba::Models;
@@ -80,6 +84,28 @@ void Client::testAPI() {
   std::rethrow_exception(_lastExceptionPtr);
 }
 
+std::future<void> Client::testAPICallable() {
+  auto task = std::make_shared<std::packaged_task<void()>>(
+    [this]() {
+      this->testAPI();
+    }
+  );
+  std::async(std::launch::async, [task]() { (*task)(); });
+  return task->get_future();
+}
+
+void Client::testAPIAsync(TestAPIAsyncHandler handler) {
+  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->testAPI();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    handler(_asyncExceptionPtr);
+  });
+}
+
 void Client::testAPI2() {
   Darabonba::RuntimeOptions runtime_(json({
     // runtime retry comment
@@ -127,6 +153,28 @@ void Client::testAPI2() {
   }
 
   std::rethrow_exception(_lastExceptionPtr);
+}
+
+std::future<void> Client::testAPI2Callable() {
+  auto task = std::make_shared<std::packaged_task<void()>>(
+    [this]() {
+      this->testAPI2();
+    }
+  );
+  std::async(std::launch::async, [task]() { (*task)(); });
+  return task->get_future();
+}
+
+void Client::testAPI2Async(TestAPI2AsyncHandler handler) {
+  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->testAPI2();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    handler(_asyncExceptionPtr);
+  });
 }
 
 void Client::staticFunc() {

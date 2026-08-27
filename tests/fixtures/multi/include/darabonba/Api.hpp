@@ -15,6 +15,11 @@ namespace Api
       Client();
 
       int64_t test3();
+      
+      std::future<int64_t> test3Callable();
+      
+            using Test3AsyncHandler = std::function<void(std::exception_ptr, int64_t      )>;
+void test3Async(Test3AsyncHandler handler);
   };
 } // namespace Darabonba
 } // namespace Api

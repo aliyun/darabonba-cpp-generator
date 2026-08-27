@@ -16,6 +16,11 @@ namespace Darabonba
       Client();
 
       void testAPI();
+      
+      std::future<void> testAPICallable();
+      
+            using TestAPIAsyncHandler = std::function<void(std::exception_ptr)>;
+void testAPIAsync(TestAPIAsyncHandler handler);
       /**
         testFunc
       */

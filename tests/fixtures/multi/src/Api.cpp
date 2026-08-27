@@ -5,6 +5,10 @@
 #include <darabonba/Exception.hpp>
 #include <map>
 #include <darabonba/lib/Util.hpp>
+#include <future>
+#include <memory>
+#include <functional>
+#include <exception>
 using namespace std;
 using json = nlohmann::json;
 using namespace Darabonba::Api::Lib;
@@ -60,6 +64,29 @@ int64_t Client::test3() {
   }
 
   std::rethrow_exception(_lastExceptionPtr);
+}
+
+std::future<int64_t> Client::test3Callable() {
+  auto task = std::make_shared<std::packaged_task<int64_t()>>(
+    [this]() -> int64_t {
+      return this->test3();
+    }
+  );
+  std::async(std::launch::async, [task]() { (*task)(); });
+  return task->get_future();
+}
+
+void Client::test3Async(Test3AsyncHandler handler) {
+  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    int64_t _asyncResult;
+    try {
+      _asyncResult = this->test3();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    handler(_asyncExceptionPtr, _asyncResult);
+  });
 }
 
 } // namespace Darabonba

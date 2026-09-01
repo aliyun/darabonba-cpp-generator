@@ -4,6 +4,7 @@
 #include <darabonba/Runtime.hpp>
 #include <darabonba/Exception.hpp>
 #include <future>
+#include <thread>
 #include <memory>
 #include <functional>
 #include <exception>
@@ -56,25 +57,22 @@ void Client::testAPI() {
 }
 
 std::future<void> Client::testAPICallable() {
-  auto task = std::make_shared<std::packaged_task<void()>>(
-    [this]() {
-      this->testAPI();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() {
+    this->testAPI();
+  });
 }
 
 void Client::testAPIAsync(TestAPIAsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<TestAPIAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     try {
       this->testAPI();
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 /**

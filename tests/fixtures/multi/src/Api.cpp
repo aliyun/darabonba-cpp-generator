@@ -6,6 +6,7 @@
 #include <map>
 #include <darabonba/lib/Util.hpp>
 #include <future>
+#include <thread>
 #include <memory>
 #include <functional>
 #include <exception>
@@ -67,17 +68,14 @@ int64_t Client::test3() {
 }
 
 std::future<int64_t> Client::test3Callable() {
-  auto task = std::make_shared<std::packaged_task<int64_t()>>(
-    [this]() -> int64_t {
-      return this->test3();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() -> int64_t {
+    return this->test3();
+  });
 }
 
 void Client::test3Async(Test3AsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<Test3AsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     int64_t _asyncResult;
     try {
@@ -85,8 +83,8 @@ void Client::test3Async(Test3AsyncHandler handler) {
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr, _asyncResult);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr, _asyncResult);
+  }).detach();
 }
 
 } // namespace Darabonba

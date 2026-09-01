@@ -2,6 +2,7 @@
 #include <darabonba/test.hpp>
 #include <map>
 #include <future>
+#include <thread>
 #include <memory>
 #include <functional>
 #include <exception>
@@ -34,25 +35,22 @@ Darabonba::RuntimeOptions runtime_(json({}));
 }
 
 std::future<void> Client::helloCallable() {
-  auto task = std::make_shared<std::packaged_task<void()>>(
-    [this]() {
-      this->hello();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() {
+    this->hello();
+  });
 }
 
 void Client::helloAsync(HelloAsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<HelloAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     try {
       this->hello();
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 void Client::helloRuntime() {
@@ -98,25 +96,22 @@ void Client::helloRuntime() {
 }
 
 std::future<void> Client::helloRuntimeCallable() {
-  auto task = std::make_shared<std::packaged_task<void()>>(
-    [this]() {
-      this->helloRuntime();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() {
+    this->helloRuntime();
+  });
 }
 
 void Client::helloRuntimeAsync(HelloRuntimeAsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<HelloRuntimeAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     try {
       this->helloRuntime();
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 } // namespace Darabonba

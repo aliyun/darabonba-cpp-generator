@@ -7,6 +7,7 @@
 #include <map>
 #include <darabonba/Logger.hpp>
 #include <future>
+#include <thread>
 #include <memory>
 #include <functional>
 #include <exception>
@@ -237,17 +238,14 @@ RuntimeObject Client::Complex1(const ComplexRequest &request, const shared_ptr<S
 }
 
 std::future<RuntimeObject> Client::Complex1Callable(const ComplexRequest &request, const shared_ptr<Source> &sourceClient) {
-  auto task = std::make_shared<std::packaged_task<RuntimeObject()>>(
-    [this, request, sourceClient]() -> RuntimeObject {
-      return this->Complex1(request, sourceClient);
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this, request, sourceClient]() -> RuntimeObject {
+    return this->Complex1(request, sourceClient);
+  });
 }
 
-void Client::Complex1Async(const ComplexRequest &request, const shared_ptr<Source> &sourceClient), Complex1AsyncHandler handler {
-  std::async(std::launch::async, [this, request, sourceClient, handler = std::move(handler)]() {
+void Client::Complex1Async(const ComplexRequest &request, const shared_ptr<Source> &sourceClient, Complex1AsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<Complex1AsyncHandler>(std::move(handler));
+  std::thread([this, request, sourceClient, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     RuntimeObject _asyncResult;
     try {
@@ -255,8 +253,8 @@ void Client::Complex1Async(const ComplexRequest &request, const shared_ptr<Sourc
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr, _asyncResult);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr, _asyncResult);
+  }).detach();
 }
 
 Darabonba::Json Client::Complex2(const ComplexRequest &request, const vector<string> &str, const map<string, string> &val) {
@@ -282,17 +280,14 @@ Darabonba::RuntimeOptions runtime_(json({}));
 }
 
 std::future<Darabonba::Json> Client::Complex2Callable(const ComplexRequest &request, const vector<string> &str, const map<string, string> &val) {
-  auto task = std::make_shared<std::packaged_task<Darabonba::Json()>>(
-    [this, request, str, val]() -> Darabonba::Json {
-      return this->Complex2(request, str, val);
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this, request, str, val]() -> Darabonba::Json {
+    return this->Complex2(request, str, val);
+  });
 }
 
-void Client::Complex2Async(const ComplexRequest &request, const vector<string> &str, const map<string, string> &val), Complex2AsyncHandler handler {
-  std::async(std::launch::async, [this, request, str, val, handler = std::move(handler)]() {
+void Client::Complex2Async(const ComplexRequest &request, const vector<string> &str, const map<string, string> &val, Complex2AsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<Complex2AsyncHandler>(std::move(handler));
+  std::thread([this, request, str, val, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     Darabonba::Json _asyncResult;
     try {
@@ -300,8 +295,8 @@ void Client::Complex2Async(const ComplexRequest &request, const vector<string> &
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr, _asyncResult);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr, _asyncResult);
+  }).detach();
 }
 
 json Client::ComplexMap() {
@@ -339,17 +334,14 @@ json Client::ComplexMap() {
 }
 
 std::future<json> Client::ComplexMapCallable() {
-  auto task = std::make_shared<std::packaged_task<json()>>(
-    [this]() -> json {
-      return this->ComplexMap();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() -> json {
+    return this->ComplexMap();
+  });
 }
 
 void Client::ComplexMapAsync(ComplexMapAsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<ComplexMapAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     json _asyncResult;
     try {
@@ -357,8 +349,8 @@ void Client::ComplexMapAsync(ComplexMapAsyncHandler handler) {
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr, _asyncResult);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr, _asyncResult);
+  }).detach();
 }
 
 ComplexRequest Client::Complex3(const ComplexRequest &request, const string &name) {
@@ -404,17 +396,14 @@ Darabonba::RuntimeOptions runtime_(json({}));
 }
 
 std::future<ComplexRequest> Client::Complex3Callable(const ComplexRequest &request, const string &name) {
-  auto task = std::make_shared<std::packaged_task<ComplexRequest()>>(
-    [this, request, name]() -> ComplexRequest {
-      return this->Complex3(request, name);
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this, request, name]() -> ComplexRequest {
+    return this->Complex3(request, name);
+  });
 }
 
-void Client::Complex3Async(const ComplexRequest &request, const string &name), Complex3AsyncHandler handler {
-  std::async(std::launch::async, [this, request, name, handler = std::move(handler)]() {
+void Client::Complex3Async(const ComplexRequest &request, const string &name, Complex3AsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<Complex3AsyncHandler>(std::move(handler));
+  std::thread([this, request, name, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     ComplexRequest _asyncResult;
     try {
@@ -422,8 +411,8 @@ void Client::Complex3Async(const ComplexRequest &request, const string &name), C
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr, _asyncResult);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr, _asyncResult);
+  }).detach();
 }
 
 void Client::noReturn() {
@@ -435,25 +424,22 @@ Darabonba::RuntimeOptions runtime_(json({}));
 }
 
 std::future<void> Client::noReturnCallable() {
-  auto task = std::make_shared<std::packaged_task<void()>>(
-    [this]() {
-      this->noReturn();
-    }
-  );
-  std::async(std::launch::async, [task]() { (*task)(); });
-  return task->get_future();
+  return std::async(std::launch::async, [this]() {
+    this->noReturn();
+  });
 }
 
 void Client::noReturnAsync(NoReturnAsyncHandler handler) {
-  std::async(std::launch::async, [this, handler = std::move(handler)]() {
+  auto _asyncHandler = std::make_shared<NoReturnAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
     std::exception_ptr _asyncExceptionPtr = nullptr;
     try {
       this->noReturn();
     } catch (...) {
       _asyncExceptionPtr = std::current_exception();
     }
-    handler(_asyncExceptionPtr);
-  });
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 vector<string> Client::hello(const Darabonba::Json &request, const vector<string> &strs, const vector<vector<string>> &complexList) {

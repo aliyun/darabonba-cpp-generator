@@ -3,6 +3,9 @@
 #define DARABONBA_TEST_HPP_
 #include <darabonba/Core.hpp>
 #include <darabonba/testModel.hpp>
+#include <future>
+#include <functional>
+#include <exception>
 using namespace std;
 using json = nlohmann::json;
 namespace Darabonba
@@ -19,8 +22,8 @@ namespace Darabonba
       
       std::future<void> testAPICallable();
       
-            using TestAPIAsyncHandler = std::function<void(std::exception_ptr)>;
-void testAPIAsync(TestAPIAsyncHandler handler);
+      using TestAPIAsyncHandler = std::function<void(std::exception_ptr)>;
+      void testAPIAsync(TestAPIAsyncHandler handler);
       /**
         testFunc
       */

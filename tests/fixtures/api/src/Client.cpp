@@ -1,6 +1,11 @@
 #include <darabonba/Core.hpp>
 #include <darabonba/test.hpp>
 #include <map>
+#include <future>
+#include <thread>
+#include <memory>
+#include <functional>
+#include <exception>
 #include <darabonba/policy/Retry.hpp>
 #include <darabonba/Runtime.hpp>
 #include <darabonba/Exception.hpp>
@@ -27,6 +32,25 @@ Darabonba::RuntimeOptions runtime_(json({}));
   shared_ptr<Darabonba::Http::MCurlResponse> response_ = futureResp_.get();
 
   return ;
+}
+
+std::future<void> Client::helloCallable() {
+  return std::async(std::launch::async, [this]() {
+    this->hello();
+  });
+}
+
+void Client::helloAsync(HelloAsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<HelloAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->hello();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 void Client::helloRuntime() {
@@ -69,6 +93,25 @@ void Client::helloRuntime() {
   }
 
   std::rethrow_exception(_lastExceptionPtr);
+}
+
+std::future<void> Client::helloRuntimeCallable() {
+  return std::async(std::launch::async, [this]() {
+    this->helloRuntime();
+  });
+}
+
+void Client::helloRuntimeAsync(HelloRuntimeAsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<HelloRuntimeAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->helloRuntime();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 } // namespace Darabonba

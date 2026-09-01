@@ -1,6 +1,11 @@
 #include <darabonba/Core.hpp>
 #include <darabonba/test.hpp>
 #include <map>
+#include <future>
+#include <thread>
+#include <memory>
+#include <functional>
+#include <exception>
 using namespace std;
 using json = nlohmann::json;
 namespace Darabonba
@@ -37,6 +42,25 @@ Darabonba::RuntimeOptions runtime_(json({}));
   string a = "";
   a = "string";
   return ;
+}
+
+std::future<void> Client::helloCallable() {
+  return std::async(std::launch::async, [this]() {
+    this->hello();
+  });
+}
+
+void Client::helloAsync(HelloAsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<HelloAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->hello();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 void Client::helloIf() {

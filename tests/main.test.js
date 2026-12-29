@@ -9,7 +9,7 @@ const DSL = require('@darabonba/parser');
 let Generator = require('../lib/generator');
 // const { release } = require('os');
 
-function check(mainFilePath, outputDir, expectedDir, pkgInfo = {}) {
+function check(mainFilePath, outputDir, expectedDir, pkgInfo = {}, source) {
   // 将 cpp 配置展开到顶层
   const config = {
     outputDir,
@@ -21,7 +21,7 @@ function check(mainFilePath, outputDir, expectedDir, pkgInfo = {}) {
   
   const generator = new Generator(config);
 
-  const dsl = fs.readFileSync(mainFilePath, 'utf8');
+  const dsl = source || fs.readFileSync(mainFilePath, 'utf8');
   const ast = DSL.parse(dsl, mainFilePath);
   generator.visit(ast);
   
@@ -183,6 +183,9 @@ describe('new Generator', function() {
       pkgDir: path.join(__dirname, 'fixtures/complex'),
       ...pkg
     });
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(!generated.includes('productVersion'));
+    assert.ok(!generated.includes('endpointSource'));
   });
 
   it('add annotation should ok', function () {
@@ -237,6 +240,149 @@ describe('new Generator', function() {
     check(mainFilePath, outputDir, path.join(__dirname, 'fixtures/nested'), {
       pkgDir: path.join(__dirname, 'fixtures/nested'),
       ...pkg
+    });
+  });
+
+  it('OpenAPI products should propagate release and endpoint source through the existing map', function () {
+    const outputDir = path.join(__dirname, 'output/phase2');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, path.join(pkgDir, 'expected'), { pkgDir, ...pkg });
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(generated.includes(': OpenApiClient(config){'));
+    assert.ok(generated.indexOf('OpenApiClient(config){') < generated.indexOf('userAgentMetadata_["productVersion"]'));
+    assert.ok(generated.includes('this->_attributeMap.hasKey()'));
+    assert.ok(generated.includes('this->_attributeMap.getKey()'));
+    assert.ok(generated.includes('userAgentMetadata_["productVersion"] = DARABONBA_PRODUCT_VERSION;'));
+    assert.ok(generated.includes('string endpointSource_ = this->_endpoint;'));
+    assert.ok(generated.includes('this->_endpoint != endpointSource_ ? "l" : "p"'));
+    assert.ok(generated.includes('this->_attributeMap.setKey(userAgentMetadata_);'));
+    assert.ok(!generated.includes('_setUserAgentMetadata'));
+    const cmake = fs.readFileSync(path.join(outputDir, 'CMakeLists.txt'), 'utf8');
+    assert.ok(cmake.includes('project(alibabacloud_example VERSION "1.0.0" LANGUAGES CXX)'));
+    assert.ok(cmake.includes('SOVERSION ${PROJECT_VERSION_MAJOR}'));
+    assert.ok(cmake.includes('COMPATIBILITY SameMajorVersion'));
+  });
+
+  it('OpenAPI products should compare the final endpoint with the parent snapshot', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-product-shape');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, pkgDir, { pkgDir, ...pkg },
+      'import OpenApi;\nextends OpenApi;\ntype @endpoint = string\ntype @regionId = string\ntype @endpointRule = string\ntype @network = string\ntype @suffix = string\ntype @endpointMap = map[string]string\ninit(config: OpenApi.Config) { super(config); @endpoint = getEndpoint(\'ecs\', @regionId, @endpointRule, @network, @suffix, @endpointMap, @endpoint); }\nfunction getEndpoint(productId: string, regionId: string, endpointRule: string, network: string, suffix: string, endpointMap: map[string]string, endpoint: string): string { return endpoint; }');
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(generated.includes('string endpointSource_ = this->_endpoint;'));
+    assert.ok(generated.includes('this->_endpoint != endpointSource_'));
+    assert.ok(generated.includes('userAgentMetadata_["endpointSource"]'));
+    assert.ok(generated.includes('"p"'));
+  });
+
+  it('OpenAPI products without constructor parameters should use local endpoint metadata', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-no-config');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, pkgDir, { pkgDir, ...pkg },
+      'import OpenApi;\nextends OpenApi;\ninit() {}');
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(generated.includes('userAgentMetadata_["endpointSource"] = this->_endpoint.empty() ? "u" : "l";'));
+    assert.ok(!generated.includes('config.hasEndpoint()'));
+  });
+
+  it('OpenAPI products should locate Config by type and escape its identifier', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-multi-config');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, pkgDir, { pkgDir, ...pkg },
+      'import OpenApi;\nextends OpenApi;\ntype @endpoint = string;\ninit(hint: string, template: OpenApi.Config) { super(template); @endpoint = hint; }');
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    const include = fs.readFileSync(path.join(outputDir, 'include/alibabacloud/example.hpp'), 'utf8');
+    assert.ok(generated.includes('Client::Client(string &hint, Config &_template)'));
+    assert.ok(generated.includes(': OpenApiClient(_template)'));
+    const provided = 'string endpointSource_ = this->_endpoint;';
+    const assignment = 'this->_endpoint = hint;';
+    assert.ok(generated.includes(provided));
+    assert.ok(generated.indexOf(provided) < generated.indexOf(assignment));
+    assert.ok(generated.includes('this->_endpoint != endpointSource_ ? "l" : "p"'));
+    assert.ok(!generated.includes('hint.hasEndpoint()'));
+    assert.ok(include.includes('Client(string &hint, AlibabaCloud::OpenApi::Models::Config &_template);'));
+  });
+
+  it('OpenAPI products should avoid collisions with userAgentMetadata_ parameters', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-metadata-collision');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, pkgDir, { pkgDir, ...pkg },
+      'import OpenApi;\nextends OpenApi;\ntype @endpoint = string;\ninit(userAgentMetadata_: OpenApi.Config) { super(userAgentMetadata_); @endpoint = userAgentMetadata_.endpoint; }');
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(generated.includes('Client::Client(Config &userAgentMetadata_)'));
+    assert.ok(generated.includes('map<string, string> _userAgentMetadata_ ='));
+    assert.ok(generated.includes('this->_attributeMap.setKey(_userAgentMetadata_);'));
+    assert.ok(!generated.includes('map<string, string> userAgentMetadata_ ='));
+    assert.ok(generated.includes('this->_endpoint != endpointSource_'));
+  });
+
+  it('OpenAPI products should read endpoint metadata from the Config passed to super', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-two-configs');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    check(mainFilePath, outputDir, pkgDir, { pkgDir, ...pkg },
+      'import OpenApi;\nextends OpenApi;\ninit(unused: OpenApi.Config, actual: OpenApi.Config) { super(actual); }');
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    assert.ok(generated.includes('Client::Client(Config &unused, Config &actual)'));
+    assert.ok(generated.includes(': OpenApiClient(actual)'));
+    assert.ok(generated.includes('string endpointSource_ = this->_endpoint;'));
+    assert.ok(generated.includes('this->_endpoint != endpointSource_ ? "l" : "p"'));
+    assert.ok(!generated.includes('unused.hasEndpoint()'));
+  });
+
+  it('OpenAPI constructors should both escape and cast model variables passed to super', function () {
+    const outputDir = path.join(__dirname, 'output/phase2-cast');
+    const pkgDir = path.join(__dirname, 'fixtures/phase2-cast');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    const ast = DSL.parse(fs.readFileSync(mainFilePath, 'utf8'), mainFilePath);
+    const init = ast.moduleBody.nodes.find(node => node.type === 'init');
+    assert.strictEqual(init.initBody.stmts[0].args[0].needCast, true);
+
+    check(mainFilePath, outputDir, path.join(pkgDir, 'expected'), { pkgDir, ...pkg });
+    const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+    const include = fs.readFileSync(path.join(outputDir, 'include/alibabacloud/example.hpp'), 'utf8');
+    assert.ok(generated.includes('Client::Client(Request &_template): OpenApiClient(_template.toMap())'));
+    assert.ok(include.includes('Client(Models::Request &_template);'));
+  });
+
+  it('OpenAPI products should keep the ABI project version independent from UA releases', function () {
+    const pkgDir = path.join(__dirname, 'fixtures/phase2');
+    const mainFilePath = path.join(pkgDir, 'main.dara');
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'Darafile'), 'utf8'));
+    const cases = ['alibabacloud/example:2.3.4', 'ecs-20140526:v1.0.0', 'alibabacloud/example:*', null];
+    cases.forEach((release, index) => {
+      const outputDir = path.join(__dirname, `output/phase2-release-${index}`);
+      const generator = new Generator({
+        outputDir,
+        pkgDir,
+        ...pkg,
+        header: pkg.cpp.header,
+        namespace: pkg.cpp.namespace,
+        releases: release === null ? {} : { cpp: release }
+      });
+      const ast = DSL.parse(fs.readFileSync(mainFilePath, 'utf8'), mainFilePath);
+      generator.visit(ast);
+      const generated = fs.readFileSync(path.join(outputDir, 'src/Client.cpp'), 'utf8');
+      assert.ok(generated.includes('userAgentMetadata_["productVersion"] = DARABONBA_PRODUCT_VERSION;'), release);
+      assert.ok(!generated.includes('_setUserAgentMetadata'));
+      const cmake = fs.readFileSync(path.join(outputDir, 'CMakeLists.txt'), 'utf8');
+      assert.ok(cmake.includes('project(alibabacloud_example VERSION "1.0.0" LANGUAGES CXX)'), release);
+      assert.ok(cmake.includes('PRIVATE DARABONBA_PRODUCT_VERSION='));
+      assert.strictEqual(fs.readFileSync(path.join(outputDir, 'sdk-version.txt'), 'utf8').trim(), 'u');
+      assert.ok(cmake.includes('SOVERSION ${PROJECT_VERSION_MAJOR}'), release);
+      assert.ok(cmake.includes('COMPATIBILITY SameMajorVersion'), release);
     });
   });
 });

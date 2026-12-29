@@ -1,5 +1,8 @@
 # ChangeLog
 
+## 2.0.0-beta.14 2026-12-28
+- Include the SDK release version and endpoint source in the User-Agent of generated OpenAPI clients. Normalize release tags with a leading `v` and preserve binary compatibility.
+
 ## 1.0.8 2025-01-13
 
 - Adjust field name for object.

@@ -1,0 +1,14 @@
+{
+  "scope": "alibabacloud",
+  "name": "GatewayPOPV2",
+  "version": "0.1.1",
+  "main": "./main.tea",
+  "releases": {
+    "cpp": "alibabacloud_open_api_v2:master"
+  },
+  "cpp": {
+    "className": "POP",
+    "namespace": "AlibabaCloud::Gateway",
+    "header": "alibabacloud/gateway/POP.hpp"
+  }
+}

@@ -1,0 +1,11 @@
+import OpenApi;
+
+extends OpenApi;
+
+model Request = {
+  name?: string,
+}
+
+init(template: Request) {
+  super(template);
+}

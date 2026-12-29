@@ -1,0 +1,13 @@
+{
+  "scope": "alibabacloud",
+  "name": "OpenApiV2",
+  "version": "0.1.32",
+  "main": "./openapi.dara",
+  "releases": {
+    "cpp": "alibabacloud_open_api_v2:1.0.1"
+  },
+  "cpp": {
+    "namespace": "AlibabaCloud::OpenApi",
+    "header": "alibabacloud/Openapi.hpp"
+  }
+}

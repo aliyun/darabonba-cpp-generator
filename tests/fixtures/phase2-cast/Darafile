@@ -1,0 +1,16 @@
+{
+  "scope": "alibabacloud",
+  "name": "Example",
+  "version": "1.2.3",
+  "main": "./main.dara",
+  "libraries": {
+    "OpenApi": "alibabacloud:OpenApi:*"
+  },
+  "cpp": {
+    "namespace": "AlibabaCloud::Example",
+    "header": "alibabacloud/example.hpp"
+  },
+  "releases": {
+    "cpp": "alibabacloud/example:1.2.3"
+  }
+}

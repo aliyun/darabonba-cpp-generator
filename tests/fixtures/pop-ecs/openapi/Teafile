@@ -1,0 +1,19 @@
+{
+  "scope": "alibabacloud",
+  "name": "OpenApiV2",
+  "version": "0.1.32",
+  "main": "./main.tea",
+  "releases": {
+    "cpp": "alibabacloud_open_api_v2:1.0.1"
+  },
+  "cpp": {
+    "exports": {
+      "OpenApiUtil": "Utils"
+    },
+    "header": "alibabacloud/Openapi.hpp",
+    "namespace": "AlibabaCloud::OpenApi"
+  },
+  "exports": {
+    "OpenApiUtil": "./utils.dara"
+  }
+}

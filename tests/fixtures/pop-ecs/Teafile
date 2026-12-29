@@ -1,0 +1,17 @@
+{
+  "name": "Ecs20140526",
+  "scope": "alibabacloud",
+  "version": "0.0.1",
+  "main": "./main.tea",
+  "cpp": {
+    "header": "alibabacloud/Ecs20140526.hpp",
+    "namespace": "AlibabaCloud::Ecs20140526"
+  },
+  "libraries": {
+    "OpenApi": "alibabacloud:OpenApiV2:*",
+    "GatewayClient": "alibabacloud:GatewayPOPV2:*"
+  },
+  "releases": {
+    "cpp": "ecs-20140526:v1.0.0"
+  }
+}

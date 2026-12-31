@@ -108,6 +108,35 @@ describe('new Generator', function() {
     });
   });
 
+  it('generated Callable/Async must be truly async and C++11-safe', function () {
+    const clientCpp = fs.readFileSync(
+      path.join(__dirname, 'fixtures/api/src/Client.cpp'), 'utf8');
+    const clientHpp = fs.readFileSync(
+      path.join(__dirname, 'fixtures/api/include/darabonba/test.hpp'), 'utf8');
+    const complexCpp = fs.readFileSync(
+      path.join(__dirname, 'fixtures/complex/src/Client.cpp'), 'utf8');
+
+    // Callable returns the std::async future (discarding it would block).
+    assert.ok(clientCpp.includes(
+      'return std::async(std::launch::async, [this]() {'));
+    assert.ok(!clientCpp.includes('packaged_task'));
+    assert.ok(!/\bstd::async\([^;]*\);\s*\n\s*return task->get_future/.test(clientCpp));
+
+    // Async uses detach + shared_ptr handler (no C++14 init-capture).
+    assert.ok(clientCpp.includes(').detach();'));
+    assert.ok(clientCpp.includes(
+      'auto _asyncHandler = std::make_shared<HelloAsyncHandler>(std::move(handler));'));
+    assert.ok(!clientCpp.includes('handler = std::move(handler)'));
+
+    // Header indentation and Async param list are well-formed.
+    assert.ok(clientHpp.includes(
+      '      using HelloAsyncHandler = std::function<void(std::exception_ptr)>;\n' +
+      '      void helloAsync(HelloAsyncHandler handler);'));
+    assert.ok(complexCpp.includes(
+      'void Client::Complex1Async(const ComplexRequest &request, const shared_ptr<Source> &sourceClient, Complex1AsyncHandler handler) {'));
+    assert.ok(!complexCpp.includes('), Complex1AsyncHandler handler'));
+  });
+
   it('alias should ok', function () {
     const outputDir = path.join(__dirname, 'output/alias');
     const mainFilePath = path.join(__dirname, 'fixtures/alias/main.dara');

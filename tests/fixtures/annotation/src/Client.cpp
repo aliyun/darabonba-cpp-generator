@@ -3,6 +3,11 @@
 #include <darabonba/policy/Retry.hpp>
 #include <darabonba/Runtime.hpp>
 #include <darabonba/Exception.hpp>
+#include <future>
+#include <thread>
+#include <memory>
+#include <functional>
+#include <exception>
 using namespace std;
 using json = nlohmann::json;
 namespace Darabonba
@@ -49,6 +54,25 @@ void Client::testAPI() {
   }
 
   std::rethrow_exception(_lastExceptionPtr);
+}
+
+std::future<void> Client::testAPICallable() {
+  return std::async(std::launch::async, [this]() {
+    this->testAPI();
+  });
+}
+
+void Client::testAPIAsync(TestAPIAsyncHandler handler) {
+  auto _asyncHandler = std::make_shared<TestAPIAsyncHandler>(std::move(handler));
+  std::thread([this, _asyncHandler]() {
+    std::exception_ptr _asyncExceptionPtr = nullptr;
+    try {
+      this->testAPI();
+    } catch (...) {
+      _asyncExceptionPtr = std::current_exception();
+    }
+    (*_asyncHandler)(_asyncExceptionPtr);
+  }).detach();
 }
 
 /**

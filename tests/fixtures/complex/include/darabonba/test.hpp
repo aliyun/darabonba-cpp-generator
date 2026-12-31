@@ -6,6 +6,9 @@
 #include <darabonba/testException.hpp>
 #include <darabonba/source.hpp>
 #include <darabonba/test.hpp>
+#include <future>
+#include <functional>
+#include <exception>
 #include <map>
 #include <darabonba/http/Request.hpp>
 #include <darabonba/http/MCurlResponse.hpp>
@@ -19,14 +22,39 @@ namespace Darabonba
       Client(TestSource::Models::Config &sourceConfig);
 
       TestSource::Models::RuntimeObject Complex1(const Models::ComplexRequest &request, const shared_ptr<TestSource::Source> &sourceClient);
+      
+      std::future<TestSource::Models::RuntimeObject> Complex1Callable(const Models::ComplexRequest &request, const shared_ptr<TestSource::Source> &sourceClient);
+      
+      using Complex1AsyncHandler = std::function<void(std::exception_ptr, TestSource::Models::RuntimeObject)>;
+      void Complex1Async(const Models::ComplexRequest &request, const shared_ptr<TestSource::Source> &sourceClient, Complex1AsyncHandler handler);
 
       Darabonba::Json Complex2(const Models::ComplexRequest &request, const vector<string> &str, const map<string, string> &val);
+      
+      std::future<Darabonba::Json> Complex2Callable(const Models::ComplexRequest &request, const vector<string> &str, const map<string, string> &val);
+      
+      using Complex2AsyncHandler = std::function<void(std::exception_ptr, Darabonba::Json)>;
+      void Complex2Async(const Models::ComplexRequest &request, const vector<string> &str, const map<string, string> &val, Complex2AsyncHandler handler);
 
       json ComplexMap();
+      
+      std::future<json> ComplexMapCallable();
+      
+      using ComplexMapAsyncHandler = std::function<void(std::exception_ptr, json)>;
+      void ComplexMapAsync(ComplexMapAsyncHandler handler);
 
       Models::ComplexRequest Complex3(const Models::ComplexRequest &request, const string &name);
+      
+      std::future<Models::ComplexRequest> Complex3Callable(const Models::ComplexRequest &request, const string &name);
+      
+      using Complex3AsyncHandler = std::function<void(std::exception_ptr, Models::ComplexRequest)>;
+      void Complex3Async(const Models::ComplexRequest &request, const string &name, Complex3AsyncHandler handler);
 
       void noReturn();
+      
+      std::future<void> noReturnCallable();
+      
+      using NoReturnAsyncHandler = std::function<void(std::exception_ptr)>;
+      void noReturnAsync(NoReturnAsyncHandler handler);
       vector<string> hello(const Darabonba::Json &request, const vector<string> &strs, const vector<vector<string>> &complexList);
 
       static TestSource::Models::Request print(const Darabonba::Http::Request &reqeust, const vector<Models::ComplexRequest> &reqs, const Darabonba::Http::MCurlResponse &response, const map<string, string> &val);
